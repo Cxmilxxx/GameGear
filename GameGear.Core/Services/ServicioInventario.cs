@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using GameGear.Core.Interfaces;
 
 namespace GameGear.Core.Services
@@ -15,26 +15,29 @@ namespace GameGear.Core.Services
             this.notificador = notificador;
         }
 
-        // Devuelve cuántos avisos se enviaron. Código mínimo para pasar las pruebas (paso VERDE).
+        // Devuelve cuántos avisos se enviaron.
         public int NotificarStockBajo()
         {
-            int enviados = 0;
+            List<Producto> porReponer = productos.ObtenerStockBajo();
 
-            foreach (Producto producto in productos.ObtenerStockBajo())
+            foreach (Producto producto in porReponer)
             {
-                if (producto.Stock == 0)
-                {
-                    notificador.EnviarAlertaAgotado(producto);
-                }
-                else
-                {
-                    notificador.EnviarAlertaStockBajo(producto);
-                }
-
-                enviados++;
+                Avisar(producto);
             }
 
-            return enviados;
+            return porReponer.Count;
+        }
+
+        // Un producto sin unidades es más urgente que uno con poco stock
+        private void Avisar(Producto producto)
+        {
+            if (producto.Stock == 0)
+            {
+                notificador.EnviarAlertaAgotado(producto);
+                return;
+            }
+
+            notificador.EnviarAlertaStockBajo(producto);
         }
     }
 }
