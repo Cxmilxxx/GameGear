@@ -15,10 +15,26 @@ namespace GameGear.Core.Services
             this.notificador = notificador;
         }
 
-        // Devuelve cuántos avisos se enviaron. Aún sin implementar (paso ROJO del TDD, ciclo 2).
+        // Devuelve cuántos avisos se enviaron. Código mínimo para pasar las pruebas (paso VERDE).
         public int NotificarStockBajo()
         {
-            throw new NotImplementedException();
+            int enviados = 0;
+
+            foreach (Producto producto in productos.ObtenerStockBajo())
+            {
+                if (producto.Stock == 0)
+                {
+                    notificador.EnviarAlertaAgotado(producto);
+                }
+                else
+                {
+                    notificador.EnviarAlertaStockBajo(producto);
+                }
+
+                enviados++;
+            }
+
+            return enviados;
         }
     }
 }
