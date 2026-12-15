@@ -22,10 +22,15 @@ namespace GameGear.Core.Reglas
             return Math.Min(DescuentoPrimeraCompra, subtotal);
         }
 
-        // REGLA NUEVA (TDD, ciclo 1): costo de envío. Aún sin implementar (paso ROJO).
+        // REGLA NUEVA (TDD, ciclo 1): costo de envío. Código mínimo para pasar las pruebas (paso VERDE).
         public static decimal CalcularCostoEnvio(decimal subtotal, TipoEntrega tipoEntrega)
         {
-            throw new NotImplementedException();
+            if (tipoEntrega == TipoEntrega.Delivery && subtotal > 0 && subtotal < 200m)
+            {
+                return 12m;
+            }
+
+            return 0m;
         }
 
         public static string ValidarCantidad(int cantidad)
