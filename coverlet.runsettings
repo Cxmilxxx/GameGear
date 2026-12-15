@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Configuración de la cobertura de código (coverlet).
+  Se excluyen las clases que SOLO funcionan con una base de datos SQL Server real
+  (Services.Sql y Data): se prueban con pruebas de integración, no unitarias.
+  La lógica de negocio (Reglas, Services en memoria, Seguridad, Búsqueda, Entidades)
+  SÍ se mide.
+-->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Exclude>[GameGear.Core]GameGear.Core.Services.Sql.*,[GameGear.Core]GameGear.Core.Data.*</Exclude>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
