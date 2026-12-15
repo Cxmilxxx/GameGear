@@ -187,5 +187,41 @@ namespace GameGear.Tests.Reglas
 
             Assert.Equal("Error: medio de pago inválido, el pedido no se procesa.", resultado);
         }
+
+        // ---------- Costo de envío (regla nueva, desarrollada con TDD) ----------
+
+        [Fact]
+        public void CalcularCostoEnvio_ConRecojoEnTienda_EsGratis()
+        {
+            decimal costo = ReglasCompra.CalcularCostoEnvio(50m, TipoEntrega.RecojoEnTienda);
+
+            Assert.Equal(0m, costo);
+        }
+
+        [Fact]
+        public void CalcularCostoEnvio_DeliveryBajoElMinimoGratis_CobraDoceSoles()
+        {
+            // Valor límite: 199.99 es lo máximo que todavía paga envío
+            decimal costo = ReglasCompra.CalcularCostoEnvio(199.99m, TipoEntrega.Delivery);
+
+            Assert.Equal(12m, costo);
+        }
+
+        [Fact]
+        public void CalcularCostoEnvio_DeliveryDesdeElMinimoGratis_EsGratis()
+        {
+            // Valor límite: con exactamente S/ 200 el envío ya es gratis
+            decimal costo = ReglasCompra.CalcularCostoEnvio(200m, TipoEntrega.Delivery);
+
+            Assert.Equal(0m, costo);
+        }
+
+        [Fact]
+        public void CalcularCostoEnvio_DeliveryConSubtotalCero_NoCobra()
+        {
+            decimal costo = ReglasCompra.CalcularCostoEnvio(0m, TipoEntrega.Delivery);
+
+            Assert.Equal(0m, costo);
+        }
     }
 }
