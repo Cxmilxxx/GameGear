@@ -10,6 +10,8 @@ namespace GameGear.Core.Reglas
         public const int CantidadMinima = 1;
         public const int CantidadMaxima = 10;
         public const decimal DescuentoPrimeraCompra = 25m;   // S/ 25 en la primera compra
+        public const decimal CostoDelivery = 12m;            // S/ 12 por delivery
+        public const decimal MontoEnvioGratis = 200m;        // desde S/ 200 el delivery es gratis
 
         // El descuento nunca supera el subtotal (el total no puede quedar negativo)
         public static decimal CalcularDescuentoPrimeraCompra(decimal subtotal, bool esPrimeraCompra)
@@ -22,15 +24,15 @@ namespace GameGear.Core.Reglas
             return Math.Min(DescuentoPrimeraCompra, subtotal);
         }
 
-        // REGLA NUEVA (TDD, ciclo 1): costo de envío. Código mínimo para pasar las pruebas (paso VERDE).
+        // Costo de envío: solo el delivery se cobra, y es gratis desde S/ 200 de subtotal.
         public static decimal CalcularCostoEnvio(decimal subtotal, TipoEntrega tipoEntrega)
         {
-            if (tipoEntrega == TipoEntrega.Delivery && subtotal > 0 && subtotal < 200m)
+            if (tipoEntrega != TipoEntrega.Delivery || subtotal <= 0)
             {
-                return 12m;
+                return 0m;
             }
 
-            return 0m;
+            return subtotal >= MontoEnvioGratis ? 0m : CostoDelivery;
         }
 
         public static string ValidarCantidad(int cantidad)
