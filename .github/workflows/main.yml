@@ -72,4 +72,3 @@ jobs:
         with:
           name: resultados-pruebas
           path: TestResults
-          path: TestResults/**/resultados.trx
