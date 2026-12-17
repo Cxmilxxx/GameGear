@@ -481,6 +481,68 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.ProductoAtributos x WHERE x.ProductoId = p.I
 GO
 
 /* ---------------------------------------------------------------------
+   Imágenes de los productos (solo completa los que no tienen una).
+   --------------------------------------------------------------------- */
+UPDATE p SET p.ImagenUrl = i.Url
+FROM dbo.Productos p
+INNER JOIN (VALUES
+        (N'Mouse Gamer RGB', N'/images/productos/mouse-gamer-rgb.svg'),
+        (N'Teclado Mecanico TKL', N'/images/productos/teclado-mecanico-tkl.svg'),
+        (N'Silla Gamer Reclinable', N'/images/productos/silla-gamer-reclinable.svg'),
+        (N'Audifonos 7.1 Surround', N'/images/productos/audifonos-7-1-surround.svg'),
+        (N'Tarjeta de Video RTX 4060', N'/images/productos/tarjeta-de-video-rtx-4060.svg'),
+        (N'Memoria RAM 16GB DDR4', N'/images/productos/memoria-ram-16gb-ddr4.svg'),
+        (N'Mousepad XL', N'/images/productos/mousepad-xl.svg'),
+        (N'Trigger Movil L1 R1', N'/images/productos/trigger-movil-l1-r1.svg'),
+        (N'Mouse Gamer Inalambrico Ligero', N'/images/productos/mouse-gamer-inalambrico-ligero.svg'),
+        (N'Mouse Gamer Economico', N'/images/productos/mouse-gamer-economico.svg'),
+        (N'Teclado Mecanico Full Size', N'/images/productos/teclado-mecanico-full-size.svg'),
+        (N'Teclado Inalambrico Mecanico', N'/images/productos/teclado-inalambrico-mecanico.svg'),
+        (N'Audifonos Inalambricos Pro', N'/images/productos/audifonos-inalambricos-pro.svg'),
+        (N'Headset Gamer USB', N'/images/productos/headset-gamer-usb.svg'),
+        (N'Microfono USB para Streaming', N'/images/productos/microfono-usb-para-streaming.svg'),
+        (N'Webcam Full HD 1080p', N'/images/productos/webcam-full-hd-1080p.svg'),
+        (N'Mousepad RGB Extendido', N'/images/productos/mousepad-rgb-extendido.svg'),
+        (N'Control Inalambrico para PC', N'/images/productos/control-inalambrico-para-pc.svg'),
+        (N'Tarjeta de Video RX 7600', N'/images/productos/tarjeta-de-video-rx-7600.svg'),
+        (N'Tarjeta de Video RTX 4070 Super', N'/images/productos/tarjeta-de-video-rtx-4070-super.svg'),
+        (N'Memoria RAM 32GB DDR5', N'/images/productos/memoria-ram-32gb-ddr5.svg'),
+        (N'Memoria RAM 8GB DDR4', N'/images/productos/memoria-ram-8gb-ddr4.svg'),
+        (N'Procesador Ryzen 5 5600', N'/images/productos/procesador-ryzen-5-5600.svg'),
+        (N'Procesador Ryzen 7 7700', N'/images/productos/procesador-ryzen-7-7700.svg'),
+        (N'Procesador Core i5-13400F', N'/images/productos/procesador-core-i5-13400f.svg'),
+        (N'Placa Madre B550', N'/images/productos/placa-madre-b550.svg'),
+        (N'Placa Madre B650', N'/images/productos/placa-madre-b650.svg'),
+        (N'Placa Madre B760', N'/images/productos/placa-madre-b760.svg'),
+        (N'SSD NVMe 1TB', N'/images/productos/ssd-nvme-1tb.svg'),
+        (N'SSD SATA 480GB', N'/images/productos/ssd-sata-480gb.svg'),
+        (N'Fuente de Poder 650W', N'/images/productos/fuente-de-poder-650w.svg'),
+        (N'Fuente de Poder 750W Gold', N'/images/productos/fuente-de-poder-750w-gold.svg'),
+        (N'Gabinete ATX Vidrio Templado', N'/images/productos/gabinete-atx-vidrio-templado.svg'),
+        (N'Refrigeracion Liquida 240mm', N'/images/productos/refrigeracion-liquida-240mm.svg'),
+        (N'Laptop Gamer TUF F15', N'/images/productos/laptop-gamer-tuf-f15.svg'),
+        (N'Laptop Gamer Legion 5', N'/images/productos/laptop-gamer-legion-5.svg'),
+        (N'Laptop Gamer Victus 16', N'/images/productos/laptop-gamer-victus-16.svg'),
+        (N'Laptop Gamer Nitro 5', N'/images/productos/laptop-gamer-nitro-5.svg'),
+        (N'Laptop Gamer Thin GF63', N'/images/productos/laptop-gamer-thin-gf63.svg'),
+        (N'Monitor 24 pulgadas 144Hz', N'/images/productos/monitor-24-pulgadas-144hz.svg'),
+        (N'Monitor 27 pulgadas 165Hz', N'/images/productos/monitor-27-pulgadas-165hz.svg'),
+        (N'Monitor Curvo 32 pulgadas', N'/images/productos/monitor-curvo-32-pulgadas.svg'),
+        (N'Monitor 24 pulgadas 240Hz', N'/images/productos/monitor-24-pulgadas-240hz.svg'),
+        (N'Silla Gamer con Soporte Lumbar', N'/images/productos/silla-gamer-con-soporte-lumbar.svg'),
+        (N'Silla Ergonomica de Malla', N'/images/productos/silla-ergonomica-de-malla.svg'),
+        (N'Silla Gamer Economica', N'/images/productos/silla-gamer-economica.svg'),
+        (N'Celular Gamer Black Shark 5 Pro', N'/images/productos/celular-gamer-black-shark-5-pro.svg'),
+        (N'Celular RedMagic 9 Pro', N'/images/productos/celular-redmagic-9-pro.svg'),
+        (N'Celular POCO X6 Pro', N'/images/productos/celular-poco-x6-pro.svg'),
+        (N'Celular Galaxy A55', N'/images/productos/celular-galaxy-a55.svg'),
+        (N'Gamepad Movil Bluetooth', N'/images/productos/gamepad-movil-bluetooth.svg'),
+        (N'Enfriador para Celular', N'/images/productos/enfriador-para-celular.svg')
+) AS i (Producto, Url) ON p.Nombre = i.Producto
+WHERE p.ImagenUrl = '';
+GO
+
+/* ---------------------------------------------------------------------
    (OPCIONAL) Reiniciar todo: descomenta SOLO si quieres borrar los datos
    y volver a empezar. Después vuelve a ejecutar el script completo.
    ---------------------------------------------------------------------

@@ -64,3 +64,13 @@ con pruebas de integración).
 
 - **Administrador**: gestiona productos.
 - **Cliente**: compra, califica productos y gestiona su perfil.
+
+## Inicio rápido (Windows)
+
+Instala el SDK de .NET 8 y haz doble clic en `INICIAR.bat`. Se abre en http://localhost:50650.
+
+## Imágenes
+
+Están en `GameGear.Web/wwwroot/images/productos` (ilustraciones SVG, no fotos reales).
+Para usar una foto, cópiala en esa carpeta y, en el panel de administración, pon como URL `/images/productos/nombre.jpg`.
+Si ya usas SQL Server, vuelve a ejecutar `Database/GameGear.sql` para asignar las imágenes.

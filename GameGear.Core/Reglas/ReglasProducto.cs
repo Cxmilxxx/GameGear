@@ -70,7 +70,10 @@ namespace GameGear.Core.Reglas
                 bool urlValida = Uri.TryCreate(url, UriKind.Absolute, out Uri uri)
                                  && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
-                if (!urlValida || url.Length > 500)
+                // También se aceptan las imágenes guardadas en el propio proyecto (wwwroot/images).
+                bool esLocal = url.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) && !url.Contains("..");
+
+                if ((!urlValida && !esLocal) || url.Length > 500)
                 {
                     return "Error: la URL de la imagen no es válida (debe empezar con http:// o https://).";
                 }

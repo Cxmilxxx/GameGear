@@ -114,6 +114,12 @@ namespace GameGear.Tests.Reglas
         }
 
         [Fact]
+        public void Validar_ConImagenLocal_EsValido()
+        {
+            Assert.Null(Validar(imagenUrl: "/images/productos/mouse-gamer-rgb.svg"));
+        }
+
+        [Fact]
         public void Validar_SinUrlDeImagen_EsValido()
         {
             Assert.Null(Validar(imagenUrl: ""));

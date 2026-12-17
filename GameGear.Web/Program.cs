@@ -70,7 +70,11 @@ var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler(error => error.Run(async contexto =>
+    {
+        contexto.Response.ContentType = "text/plain; charset=utf-8";
+        await contexto.Response.WriteAsync("Ocurrió un error. Vuelve a la página anterior e inténtalo de nuevo.");
+    }));
     app.UseHsts();
 }
 
