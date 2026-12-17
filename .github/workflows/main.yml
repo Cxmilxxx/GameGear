@@ -46,6 +46,38 @@ jobs:
           cat coveragereport/Summary.txt
           cat coveragereport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Prueba de seguridad (paquetes vulnerables)
+        run: dotnet list GameGear.sln package --vulnerable --include-transitive
+
+      - name: Prueba de rendimiento (latencia y concurrencia HTTP)
+        run: |
+          dotnet run --project GameGear.Web/GameGear.Web.csproj --no-build --configuration Release --urls "http://127.0.0.1:5080" > app.log 2>&1 &
+          APP_PID=$!
+
+          READY=0
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5080/ || true)
+            if [ "$CODE" != "000" ]; then
+              READY=1
+              echo "Servidor listo en intento $i (HTTP $CODE)"
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -eq 0 ]; then
+            echo "No levanto GameGear.Web. Log:"
+            cat app.log
+            kill $APP_PID 2>/dev/null || true
+            exit 1
+          fi
+
+          curl -s -o /dev/null -w "Catalogo -> HTTP %{http_code} | Tiempo: %{time_total}s\n" http://127.0.0.1:5080/
+          curl -s -o /dev/null -w "Carrito -> HTTP %{http_code} | Tiempo: %{time_total}s\n" http://127.0.0.1:5080/Carrito
+          seq 1 15 | xargs -P 5 -I {} curl -s -o /dev/null -w "Req #{}: status=%{http_code} time=%{time_total}s\n" http://127.0.0.1:5080/
+
+          kill $APP_PID 2>/dev/null || true
+
       - name: Guardar el reporte de cobertura
         uses: actions/upload-artifact@v4
         with:
@@ -56,4 +88,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: resultados-pruebas
-          path: TestResults/**/resultados.trx
+          path: TestResults
