@@ -2,90 +2,119 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  APP_URL: "http://127.0.0.1:5080"
+  APP_LOG: "app.log"
+  RESULTS_DIR: "./TestResults"
+  COVERAGE_DIR: "./coveragereport"
 
 jobs:
   build-test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Descargar el codigo
+      - name: Paso 01 - Descargar codigo fuente
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Instalar .NET
+      - name: Paso 02 - Configurar SDK de .NET 8
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: "8.0.x"
 
-      - name: Restaurar dependencias
-        run: dotnet restore GameGear.sln
+      - name: Paso 03 - Verificar entorno del runner
+        run: uname -a && dotnet --version && dotnet --list-sdks
 
-      - name: Compilar
-        run: dotnet build GameGear.sln --no-restore --configuration Release
+      - name: Paso 04 - Restaurar paquetes NuGet de la solucion
+        run: dotnet restore GameGear.sln --verbosity normal
 
-      - name: Ejecutar pruebas con cobertura
-        run: >
-          dotnet test GameGear.Tests/GameGear.Tests.csproj
-          --no-build --configuration Release
-          --settings coverlet.runsettings
-          --logger "console;verbosity=normal"
-          --logger "trx;LogFileName=resultados.trx"
-          --results-directory ./TestResults
+      - name: Paso 05 - Compilar toda la solucion en Release
+        run: dotnet build GameGear.sln --no-restore --configuration Release --verbosity normal
 
-      - name: Instalar ReportGenerator
-        run: dotnet tool install -g dotnet-reportgenerator-globaltool
+      - name: Paso 06 - Preparar carpeta de resultados de pruebas
+        run: mkdir -p "${RESULTS_DIR}" && ls -la "${RESULTS_DIR}"
 
-      - name: Generar reporte de cobertura
-        run: reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:"coveragereport" -reporttypes:"Html;TextSummary;MarkdownSummaryGithub"
+      - name: Paso 07 - Ejecutar pruebas unitarias y de integracion con Coverlet
+        run: dotnet test GameGear.Tests/GameGear.Tests.csproj --no-build --configuration Release --settings coverlet.runsettings --logger "console;verbosity=normal" --logger "trx;LogFileName=resultados.trx" --results-directory "${RESULTS_DIR}"
 
-      - name: Mostrar resumen de cobertura (lineas y ramas)
-        run: |
-          cat coveragereport/Summary.txt
-          cat coveragereport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Paso 08 - Listar archivos generados tras las pruebas
+        run: find "${RESULTS_DIR}" -maxdepth 4 -type f
 
-      - name: Prueba de seguridad (paquetes vulnerables)
+      - name: Paso 09 - Instalar ReportGenerator globalmente
+        run: dotnet tool install -g dotnet-reportgenerator-globaltool && echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Paso 10 - Verificar version de ReportGenerator
+        run: export PATH="$PATH:$HOME/.dotnet/tools" && reportgenerator --version
+
+      - name: Paso 11 - Crear directorio para el reporte de cobertura
+        run: mkdir -p "${COVERAGE_DIR}" && ls -la "${COVERAGE_DIR}"
+
+      - name: Paso 12 - Generar reportes HTML, texto y Markdown de cobertura
+        run: export PATH="$PATH:$HOME/.dotnet/tools" && reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:"${COVERAGE_DIR}" -reporttypes:"Html;TextSummary;MarkdownSummaryGithub"
+
+      - name: Paso 13 - Imprimir resumen de cobertura en consola
+        run: cat "${COVERAGE_DIR}/Summary.txt"
+
+      - name: Paso 14 - Publicar resumen de cobertura en GitHub Summary
+        run: cat "${COVERAGE_DIR}/SummaryGithub.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Paso 15 - Auditar paquetes NuGet vulnerables
         run: dotnet list GameGear.sln package --vulnerable --include-transitive
 
-      - name: Prueba de rendimiento (latencia y concurrencia HTTP)
-        run: |
-          dotnet run --project GameGear.Web/GameGear.Web.csproj --no-build --configuration Release --urls "http://127.0.0.1:5080" > app.log 2>&1 &
-          APP_PID=$!
+      - name: Paso 16 - Iniciar servidor web GameGear.Web en segundo plano
+        run: dotnet run --project GameGear.Web/GameGear.Web.csproj --no-build --configuration Release --urls "${APP_URL}" > "${APP_LOG}" 2>&1 & echo $! > server.pid && cat server.pid
 
-          READY=0
-          for i in $(seq 1 20); do
-            CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5080/ || true)
-            if [ "$CODE" != "000" ]; then
-              READY=1
-              echo "Servidor listo en intento $i (HTTP $CODE)"
-              break
-            fi
-            sleep 1
-          done
+      - name: Paso 17 - Esperar hasta que el servidor HTTP responda
+        run: for i in $(seq 1 30); do CODE=$(curl -s -o /dev/null -w "%{http_code}" "${APP_URL}/" || true); if [ "$CODE" != "000" ]; then echo "Servidor activo en intento $i con HTTP $CODE"; break; fi; echo "Esperando servidor... intento $i/30"; sleep 1; done
 
-          if [ "$READY" -eq 0 ]; then
-            echo "No levanto GameGear.Web. Log:"
-            cat app.log
-            kill $APP_PID 2>/dev/null || true
-            exit 1
-          fi
+      - name: Paso 18 - Verificar que el servidor haya arrancado correctamente
+        run: CODE=$(curl -s -o /dev/null -w "%{http_code}" "${APP_URL}/" || true); if [ "$CODE" = "000" ]; then echo "Fallo el arranque de GameGear.Web"; cat "${APP_LOG}"; exit 1; fi; echo "Estado inicial verificado: HTTP $CODE"
 
-          curl -s -o /dev/null -w "Catalogo -> HTTP %{http_code} | Tiempo: %{time_total}s\n" http://127.0.0.1:5080/
-          curl -s -o /dev/null -w "Carrito -> HTTP %{http_code} | Tiempo: %{time_total}s\n" http://127.0.0.1:5080/Carrito
-          seq 1 15 | xargs -P 5 -I {} curl -s -o /dev/null -w "Req #{}: status=%{http_code} time=%{time_total}s\n" http://127.0.0.1:5080/
+      - name: Paso 19 - Medir latencia de la ruta principal (/)
+        run: curl -s -o /dev/null -w "Catalogo (/) -> HTTP %{http_code} | Total: %{time_total}s | TTFB: %{time_starttransfer}s\n" "${APP_URL}/"
 
-          kill $APP_PID 2>/dev/null || true
+      - name: Paso 20 - Medir latencia de la ruta del carrito (/Carrito)
+        run: curl -s -o /dev/null -w "Carrito (/Carrito) -> HTTP %{http_code} | Total: %{time_total}s | TTFB: %{time_starttransfer}s\n" "${APP_URL}/Carrito"
 
-      - name: Guardar el reporte de cobertura
+      - name: Paso 21 - Ejecutar prueba de concurrencia HTTP (15 peticiones, 5 paralelas)
+        run: seq 1 15 | xargs -P 5 -I {} curl -s -o /dev/null -w "Peticion #{} -> HTTP %{http_code} | Tiempo: %{time_total}s\n" "${APP_URL}/"
+
+      - name: Paso 22 - Mostrar ultimas lineas del log de la aplicacion web
+        run: tail -n 30 "${APP_LOG}" || true
+
+      - name: Paso 23 - Detener el proceso del servidor web
+        if: always()
+        run: if [ -f server.pid ]; then PID=$(cat server.pid); kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true; echo "Servidor detenido (PID $PID)"; fi
+
+      - name: Paso 24 - Subir artefacto con el log del servidor web
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-aplicacion-web
+          path: app.log
+          if-no-files-found: ignore
+
+      - name: Paso 25 - Subir artefacto con el reporte de cobertura
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reporte-cobertura
           path: coveragereport
+          if-no-files-found: ignore
 
-      - name: Guardar resultados de las pruebas
+      - name: Paso 26 - Subir artefacto con los resultados de pruebas
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: resultados-pruebas
           path: TestResults
+          if-no-files-found: ignore
