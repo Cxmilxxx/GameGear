@@ -67,7 +67,17 @@ con pruebas de integración).
 
 ## Inicio rápido (Windows)
 
-Instala el SDK de .NET 8 y haz doble clic en `INICIAR.bat`. Se abre en http://localhost:50650.
+1. Ir a la carpeta del proyecto:
+cd "C:\Users\Usuario\Downloads\GameGear-main"
+
+2. (Opcional) Verificar los archivos .csproj:
+Get-ChildItem -Filter *.csproj -Recurse
+
+3. Ejecutar la aplicación web en http://127.0.0.1:5080:
+dotnet run --project .\GameGear.Web\GameGear.Web.csproj --urls "http://127.0.0.1:5080"
+
+4. Abrir en el navegador:
+http://127.0.0.1:5080
 
 ## Imágenes
 
